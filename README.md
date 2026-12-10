@@ -1,10 +1,18 @@
 # 左左日记 / Zuozuo Diary
 
+| 今天 · Today | 记录 · Timeline | 报告 · Reports | 宠物 · Pets |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/today.png" width="200" alt="投喂和今天的照护记录"> | <img src="docs/screenshots/records.png" width="200" alt="可筛选的记录时间线"> | <img src="docs/screenshots/reports.png" width="200" alt="月度和年度体重图"> | <img src="docs/screenshots/pets.png" width="200" alt="宠物档案与本地备份"> |
+
+实际 iPhone 模拟器截图，使用演示数据。/ Actual iPhone simulator captures with synthetic data.
+
 [简体中文](#简体中文) · [English](#english)
 
 ## 简体中文
 
 灵感来自作者的小猫左左的免费离线宠物照护日记。这是用于 App Fair 发布的标准 Day 项目，复用原生 iOS 功能；当前仍在构建测试与上架准备阶段，尚无 App Store 下载链接。
+
+作者不喜欢用日历记录事件，希望用一个简洁、不收费的工具记下小猫的日常，于是有了左左日记。
 
 | 功能 | 内容 |
 | --- | --- |
@@ -20,6 +28,8 @@
 ## English
 
 A quiet, free pet-care diary inspired by Zuozuo the cat. This standard Day project reuses the native iOS diary and is being prepared for App Fair. No App Store release is available yet.
+
+The author wanted a simple, free way to record everyday care without organizing events in a calendar.
 
 Features include multiple pets, feeding and care records, photos, searchable timelines, monthly/yearly weight charts, period reports, PDF previews, full ZIP backup/restore, local reminders and optional device authentication. The diary UI is currently Simplified Chinese. The web target provides project information rather than diary storage.
 

@@ -18,6 +18,11 @@ Native test logs and `.xcresult` bundles are in `xctest-evidence.tar.gz` inside 
 `dayscript-reports-*` workflow artifacts. Store screenshots are in the separate screenshot artifacts.
 An attempted run is not a passing result; inspect failed, skipped and cancelled jobs individually.
 
+The archive also exports test summaries and attachments for inspection on Windows. For an older
+run containing only `.xcresult`, dispatch **Export native test evidence** with that build's run ID.
+It uses a macOS runner to export the original screenshots, recordings and accessibility hierarchies;
+it does not rerun tests or change their outcome.
+
 ## Capture and user data
 
 On an iOS simulator, `--env ZUOZUO_CAPTURE_DEMO=1` plus an explicit `--script` selects

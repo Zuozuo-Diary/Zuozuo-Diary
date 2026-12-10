@@ -20,7 +20,7 @@ final class DiaryUITests: XCTestCase {
         if phone.exists { return phone }
         let tablet = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
         if tablet.exists { return tablet }
-        return app.buttons[title]
+        return app.buttons.matching(identifier: title).firstMatch
     }
     @MainActor func testFourPagesAndReportPreview() throws {
         let app = launch(demo: true)
@@ -70,9 +70,10 @@ final class DiaryUITests: XCTestCase {
         let settings = app.buttons["appfair-settings"]
         for _ in 0..<10 where !settings.isHittable { app.swipeUp() }
         XCTAssertTrue(settings.isHittable); settings.tap()
-        let done = app.buttons["settings_done"]
+        let done = app.buttons.matching(NSPredicate(format: "label == 'Done' OR label == '完成'")).firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.descendants(matching: .any)["appfair_mission"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tables["prefs_group:appfair"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The App Fair Project'")).firstMatch.exists)
         shot(app, "appfair-settings")
         done.tap()
         XCTAssertTrue(tab(app, "今天").waitForExistence(timeout: 10))
@@ -95,7 +96,8 @@ final class DiaryUITests: XCTestCase {
         app.buttons["关闭"].tap()
         app.buttons["restore-backup"].tap()
         let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel' OR label == '取消'")).firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10)); shot(app, "backup-file-picker")
+        // The system Files provider takes longer to initialize on a fresh simulator.
+        XCTAssertTrue(cancel.waitForExistence(timeout: 45)); shot(app, "backup-file-picker")
         cancel.tap()
         XCTAssertTrue(tab(app, "今天").waitForExistence(timeout: 10))
     }
@@ -107,7 +109,7 @@ final class DiaryUITests: XCTestCase {
         for _ in 0..<8 where !photos.isHittable { app.swipeUp() }
         XCTAssertTrue(photos.isHittable); photos.tap()
         let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel' OR label == '取消'")).firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10)); shot(app, "photo-picker")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 45)); shot(app, "photo-picker")
         cancel.tap()
         XCTAssertTrue(app.buttons["save-entry"].waitForExistence(timeout: 10))
         app.buttons["取消"].tap()
@@ -133,6 +135,7 @@ final class DiaryUITests: XCTestCase {
         guard reveal(app, element: firstRemove, towardsEnd: false) else { return }; firstRemove.tap()
         let lastName = app.textFields["food-name-1"]
         guard reveal(app, element: lastName) else { return }
+        XCTAssertEqual(lastName.value as? String, "Gamma", "Deleting the first food must retain the last food's identity")
         lastName.tap(); lastName.typeText("Tail")
         app.buttons["save-entry"].tap()
         XCTAssertTrue(app.staticTexts["饮食 · Beta 2克、GammaTail 3克"].waitForExistence(timeout: 10))
@@ -141,10 +144,12 @@ final class DiaryUITests: XCTestCase {
         // Form virtualizes off-screen fields. Use row identifiers and short drags inside the unobscured area.
         let form = app.collectionViews.firstMatch
         for _ in 0..<16 {
-            if element.exists && element.isHittable { return true }
             let bars = app.navigationBars
-            let top = (bars.count > 0 ? bars.element(boundBy: bars.count - 1).frame.maxY : form.frame.minY) + 18
-            let bottom = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.minY - 50 : form.frame.maxY - 40
+            let top = max(form.frame.minY, bars.count > 0 ? bars.element(boundBy: bars.count - 1).frame.maxY : form.frame.minY) + 18
+            let bottom = min(form.frame.maxY - 40, app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.minY - 50 : form.frame.maxY - 40)
+            // UIKit can report an off-screen Form control as hittable. Its first tap only
+            // scrolls it into view, so require the control's center in the unobscured viewport.
+            if element.exists && element.isHittable && element.frame.midY > top && element.frame.midY < bottom { return true }
             var down = towardsEnd
             if element.exists { down = element.frame.midY > (top + bottom) / 2 }
             let high = top + (bottom - top) * 0.25, low = top + (bottom - top) * 0.75
