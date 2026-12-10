@@ -1,3 +1,18 @@
+[storefront.submission-info]
+copyright = "2026 1AliceLiu and contributors"
+review-notes = """
+No login or payment is required. The diary UI is Simplified Chinese; a new installation is empty.
+Open 宠物 (Pets), tap 添加宠物, enter a fictional name and save. Use 今天 (Today) to add feeding and weight entries; 记录 (Records) provides keyword/type/date filters.
+In 报告 (Reports), choose month/year charts and weekly/monthly summaries, then 预览本期报告 to preview and save/share a PDF.
+Pets also provides full ZIP export and restore with a replacement confirmation, local reminders and optional device authentication. Use disposable test records for restore.
+The App Fair row in Pets opens the included App Fair settings module. Diary data stays on the device; the App Fair catalog and user-opened external links use the network.
+See docs/APP_FAIR_STORE.md in the source repository for the detailed review walkthrough.
+"""
+
+[storefront.ios-uikit.apple-app-store.submission-info]
+apple-category = "LIFESTYLE"
+apple-release = "automatic"
+
 [storefront.metadata]
 name = "Zuozuo Diary"
 subtitle = "A quiet, free pet-care diary"

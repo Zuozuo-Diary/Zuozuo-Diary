@@ -89,3 +89,5 @@ website/*/gallery-manifest.json
 *.xcresult/
 native-tests/Generated/
 native-tests/*.xcodeproj/
+**/__pycache__/
+*.pyc

@@ -60,11 +60,18 @@ final class DiaryUITests: XCTestCase {
         for _ in 0..<10 where !settings.isHittable { app.swipeUp() }
         XCTAssertTrue(settings.isHittable); settings.tap()
         let done = app.buttons["settings_done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 15)); shot(app, "appfair-settings")
+        XCTAssertTrue(done.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["appfair_mission"].waitForExistence(timeout: 10))
+        shot(app, "appfair-settings")
         done.tap()
         XCTAssertTrue(app.tabBars.buttons["今天"].waitForExistence(timeout: 10))
         app.tabBars.buttons["今天"].tap()
         XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 10))
+        app.buttons["quick-体重"].tap()
+        let weight = app.textFields["weight-value"]
+        XCTAssertTrue(weight.waitForExistence(timeout: 5)); weight.tap(); weight.typeText("4.3")
+        app.buttons["save-entry"].tap()
+        XCTAssertTrue(app.staticTexts["体重 · 4.3 kg"].waitForExistence(timeout: 10))
     }
     @MainActor func testBackupAndFilePickerPresentInDayHost() {
         let app = launch(demo: true)
@@ -80,6 +87,20 @@ final class DiaryUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 10)); shot(app, "backup-file-picker")
         cancel.tap()
         XCTAssertTrue(app.tabBars.buttons["今天"].waitForExistence(timeout: 10))
+    }
+    @MainActor func testPhotoPickerReturnsToPresentedEditor() {
+        let app = launch(demo: true)
+        let quick = app.buttons["quick-体重"]
+        XCTAssertTrue(quick.waitForExistence(timeout: 15)); quick.tap()
+        let photos = app.buttons["select-photos"]
+        for _ in 0..<8 where !photos.isHittable { app.swipeUp() }
+        XCTAssertTrue(photos.isHittable); photos.tap()
+        let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel' OR label == '取消'")).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10)); shot(app, "photo-picker")
+        cancel.tap()
+        XCTAssertTrue(app.buttons["save-entry"].waitForExistence(timeout: 10))
+        app.buttons["取消"].tap()
+        XCTAssertTrue(quick.waitForExistence(timeout: 10))
     }
     @MainActor func testRemovingFocusedFoodDoesNotChangeOtherRows() {
         let app = launch(demo: true); XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15)); app.buttons["quick-饮食"].tap()

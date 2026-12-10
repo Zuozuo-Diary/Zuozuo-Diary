@@ -45,7 +45,7 @@ struct EntryEditor: View {
                     }
                     PhotosPicker(selection: $selectedPhotos, maxSelectionCount: max(1, 12 - entry.photos.count), matching: .images) {
                         Label(importing ? "正在处理照片…" : "选择照片 / 检查单图片", systemImage: "photo.badge.plus")
-                    }.disabled(importing || entry.photos.count >= 12)
+                    }.disabled(importing || entry.photos.count >= 12).accessibilityIdentifier("select-photos")
                     Text("每条记录最多 12 张，照片仅保存在本机。").font(.caption).foregroundStyle(.secondary)
                 }
                 if let error { Section { Text(error).foregroundStyle(.red).font(.subheadline) } }

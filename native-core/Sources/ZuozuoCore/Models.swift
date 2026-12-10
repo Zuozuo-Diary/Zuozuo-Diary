@@ -8,7 +8,7 @@ public enum DiaryOptions {
     public static let repeats = ["不重复", "每天", "每周", "每月"]
     public static let reminderTypes = ["驱虫", "就医", "用药", "体重"]
     public static let neutered = ["未设置", "已绝育", "未绝育"]
-    public static let source = URL(string: "https://github.com/1AliceLiu/zuozuo-diary")!
+    public static let source = URL(string: "https://github.com/Zuozuo-Diary/Zuozuo-Diary")!
 }
 
 public struct Pet: Codable, Identifiable, Equatable, Sendable {

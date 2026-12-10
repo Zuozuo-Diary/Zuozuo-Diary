@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Copyright 2026 1AliceLiu. SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
-# This entry point owns disposable hosted CI simulators, never a developer's phone.
-[[ "${CI:-}" == true && "$(uname)" == Darwin && -n "${RUNNER_TEMP:-}" ]]
+# Only the official workflow's disposable GitHub-hosted runners are supported here.
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "$(uname)" == Darwin && -n "${RUNNER_TEMP:-}" ]]
 project_root="$PWD"
 test_root="$(mktemp -d "$RUNNER_TEMP/zuozuo-native-tests.XXXXXX")"
 report_root="$project_root/build/day${DAY_FLAVOR:+/flavors/$DAY_FLAVOR}/reports/dayscript/native"
@@ -17,9 +17,23 @@ unset SIMCTL_CHILD_ZUOZUO_CAPTURE_DEMO SIMCTL_CHILD_DAY_SCRIPT ZUOZUO_CAPTURE_DE
 
 simulator="$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; ds=[d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["state"]=="Booted"]; assert len(ds)==1, ds; print(ds[0])')"
 app_id="$(python3 -c 'import os,tomllib; from pathlib import Path; f=os.environ.get("DAY_FLAVOR"); p=Path("Day-"+f+".toml") if f else Path("Day.toml"); print(tomllib.loads(p.read_text())["app"]["id"])')"
-# Install the actual Day app. XCUIApplication below explicitly targets this bundle, not TestHost.
-day launch --target ios-uikit --ios-simulator "$simulator" --detach 2>&1 | tee "$test_root/day-launch.log"
-xcrun simctl terminate "$simulator" "$app_id"
+# Install without a normal launch; XCTest supplies isolation flags on the first launch.
+day build --target ios-uikit --profile debug 2>&1 | tee "$test_root/day-build.log"
+app_bundle="$(python3 - "$app_id" <<'PY'
+import os, plistlib, sys
+from pathlib import Path
+products = Path(os.environ.get("DAY_BUILD_DIR", "build/day")) / "ios-uikit/Debug-iphonesimulator"
+matches = []
+for bundle in products.glob("*.app"):
+    with (bundle / "Info.plist").open("rb") as file:
+        info = plistlib.load(file)
+    if info.get("CFBundleIdentifier") == sys.argv[1] and "iPhoneSimulator" in info.get("CFBundleSupportedPlatforms", []):
+        matches.append(bundle.resolve())
+assert len(matches) == 1, matches
+print(matches[0])
+PY
+)"
+xcrun simctl install "$simulator" "$app_bundle"
 
 python3 - "$project_root" "$test_root" "$app_id" <<'PY'
 import json, sys
