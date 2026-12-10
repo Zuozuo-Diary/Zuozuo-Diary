@@ -36,6 +36,9 @@ jobs:
               name="$(basename "$bundle" .xcresult)"
               xcrun xcresulttool export attachments --path "$bundle" --output-path "exported/$device/$name"
               xcrun xcresulttool get test-results summary --path "$bundle" > "exported/$device/$name-summary.json"
+              if ! xcrun xcresulttool export diagnostics --path "$bundle" --output-path "exported/$device/$name-diagnostics" > "exported/$device/$name-diagnostics.log" 2>&1; then
+                echo "::warning::This result bundle did not export diagnostics; the original xcresult is retained in the build run."
+              fi
             done
           done
       - uses: actions/upload-artifact@v7
