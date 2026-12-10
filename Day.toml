@@ -5,7 +5,7 @@ schema = 1
 [app]
 id = "com.aliceliu.zuozuodiary.appfair"
 title = "Zuozuo Diary"
-build = 1
+build = 2
 targets = ["ios-uikit", "web-dom"]
 
 [permissions]
