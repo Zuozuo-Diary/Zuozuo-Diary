@@ -6,11 +6,16 @@ on:
         description: Build run containing the native XCTest result bundles
         required: true
         type: string
+      probe:
+        description: Run a minimal LocalAuthentication app on fresh simulators instead of exporting old results
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
 jobs:
   export:
+    if: ${{ !inputs.probe }}
     runs-on: xcode-27
     timeout-minutes: 10
     steps:
@@ -67,4 +72,24 @@ jobs:
         with:
           name: native-test-evidence-${{ inputs.run-id }}
           path: exported
+          if-no-files-found: error
+  authentication-probe:
+    if: ${{ inputs.probe }}
+    runs-on: xcode-27
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install project generator
+        run: command -v xcodegen || brew install xcodegen
+      - name: Test minimal authentication host
+        run: bash diagnostics/auth-probe/run.sh "${{ matrix.device }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: authentication-probe-${{ matrix.device }}
+          path: auth-probe-results
           if-no-files-found: error
