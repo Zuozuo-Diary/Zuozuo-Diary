@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 1AliceLiu. SPDX-License-Identifier: GPL-2.0-or-later
-"""Generate bundled dependency notices from cargo metadata --locked --format-version 1."""
+"""Input: cargo metadata --locked --features uikit,dom --format-version 1."""
 import json
 import hashlib
 from pathlib import Path
@@ -8,6 +8,8 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 metadata = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
+root_node = next(node for node in metadata["resolve"]["nodes"] if node["id"] == metadata["resolve"]["root"])
+assert {"uikit", "dom"}.issubset(root_node["features"]), "Include both shipping toolkit features in cargo metadata"
 parts = ["Zuozuo Diary — dependency notices\n\nOriginal diary code: GPL-2.0-or-later.\nThese dependencies retain their own licenses. Cargo.lock pins versions and checksums.\nThe list includes platform and build dependencies, some of which are not linked on iOS.\n"]
 missing = []
 upstream_root = root / "docs/licenses/upstream"

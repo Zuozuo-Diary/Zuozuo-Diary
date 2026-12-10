@@ -8,7 +8,6 @@ import ZuozuoCore
 public struct ZuozuoDiaryView: View {
     @State private var store: DiaryStore
     @State private var lock: AppLock
-    @State private var inactive = UIApplication.shared.applicationState != .active
 
     private let capturePage: Int
     private let captureDemo: Bool
@@ -40,29 +39,26 @@ public struct ZuozuoDiaryView: View {
     public var body: some View {
         RootView(capturePage: captureDemo ? capturePage : -1).environment(store).environment(lock)
             .background(DayHostContainment())
-            .background(WindowPrivacyShield(lock: lock, inactive: inactive, enabled: lock.enabled, unlocked: lock.unlocked, authenticating: lock.authenticating))
+            .background(WindowPrivacyShield(lock: lock, enabled: lock.enabled, unlocked: lock.unlocked, authenticating: lock.authenticating))
             .tint(Theme.green)
             .environment(\.locale, Locale(identifier: "zh_Hans_CN"))
             .task {
-                inactive = UIApplication.shared.applicationState != .active
                 await store.load()
                 #if DEBUG || targetEnvironment(simulator)
                 if launchMode.seedsDemo(arguments: ProcessInfo.processInfo.arguments) && store.data.pets.isEmpty {
                     await store.attempt { try await store.mutate { $0 = DemoData.make() } }
                 }
                 #endif
-                inactive = UIApplication.shared.applicationState != .active
                 if captureDemo { CaptureSession.loaded = store.loaded && store.loadError == nil && !store.data.pets.isEmpty }
             }
             // UIKit hosting does not inject scenePhase. Observe real application transitions.
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
-                inactive = true; lock.lock()
+                lock.lock()
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
-                inactive = true; lock.lock(background: true)
+                lock.lock(background: true)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                inactive = false
                 if store.loaded && store.loadError == nil { Task { await store.notifications.synchronize(store.data) } }
             }
             .privacySensitive(lock.enabled)

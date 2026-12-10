@@ -1,6 +1,9 @@
 import XCTest
 
 final class DiaryUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
     @MainActor func application() -> XCUIApplication {
         XCUIApplication(bundleIdentifier: ProcessInfo.processInfo.environment["ZUOZUO_APP_ID"] ?? "com.aliceliu.zuozuodiary.appfair")
     }
@@ -11,22 +14,30 @@ final class DiaryUITests: XCTestCase {
     @MainActor func shot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
+    @MainActor func tab(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        // iPhone exposes a tab bar; iPad's floating tabs are accessibility cells.
+        let phone = app.tabBars.buttons[title]
+        if phone.exists { return phone }
+        let tablet = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        if tablet.exists { return tablet }
+        return app.buttons[title]
+    }
     @MainActor func testFourPagesAndReportPreview() throws {
         let app = launch(demo: true)
         XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15)); shot(app, "today")
-        app.tabBars.buttons["记录"].tap(); XCTAssertTrue(app.textFields["record-search"].waitForExistence(timeout: 5)); shot(app, "records")
-        app.tabBars.buttons["报告"].tap(); XCTAssertTrue(app.staticTexts["体重变化"].waitForExistence(timeout: 5)); shot(app, "reports")
+        tab(app, "记录").tap(); XCTAssertTrue(app.textFields["record-search"].waitForExistence(timeout: 5)); shot(app, "records")
+        tab(app, "报告").tap(); XCTAssertTrue(app.staticTexts["体重变化"].waitForExistence(timeout: 5)); shot(app, "reports")
         let preview = app.buttons["preview-report"]
         for _ in 0..<8 where !preview.isHittable { app.swipeUp() }
         XCTAssertTrue(preview.isHittable); shot(app, "insights"); preview.tap()
         XCTAssertTrue(app.buttons["download-report"].waitForExistence(timeout: 15)); shot(app, "pdf-preview")
-        app.buttons["关闭"].tap(); app.tabBars.buttons["宠物"].tap()
+        app.buttons["关闭"].tap(); tab(app, "宠物").tap()
         XCTAssertTrue(app.buttons["add-pet"].waitForExistence(timeout: 5)); shot(app, "pets")
     }
     @MainActor func testCreatePetAndWeightPersistsAcrossRelaunch() {
-        let app = launch(demo: false); app.tabBars.buttons["宠物"].tap(); app.buttons["add-pet"].tap()
+        let app = launch(demo: false); tab(app, "宠物").tap(); app.buttons["add-pet"].tap()
         let name = app.textFields["pet-name"]; XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Test Cat"); app.buttons["save-pet"].tap()
-        app.tabBars.buttons["今天"].tap(); let quick = app.buttons["quick-体重"]; XCTAssertTrue(quick.waitForExistence(timeout: 5)); quick.tap()
+        tab(app, "今天").tap(); let quick = app.buttons["quick-体重"]; XCTAssertTrue(quick.waitForExistence(timeout: 5)); quick.tap()
         let weight = app.textFields["weight-value"]; XCTAssertTrue(weight.waitForExistence(timeout: 5)); weight.tap(); weight.typeText("3.2"); app.buttons["save-entry"].tap()
         XCTAssertTrue(app.staticTexts["体重 · 3.2 kg"].waitForExistence(timeout: 5))
         app.terminate(); app.launchArguments = ["--ui-testing"]; app.launch()
@@ -55,7 +66,7 @@ final class DiaryUITests: XCTestCase {
     @MainActor func testAppFairSettingsReturnsToDiary() {
         let app = launch(demo: true)
         XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["宠物"].tap()
+        tab(app, "宠物").tap()
         let settings = app.buttons["appfair-settings"]
         for _ in 0..<10 where !settings.isHittable { app.swipeUp() }
         XCTAssertTrue(settings.isHittable); settings.tap()
@@ -64,8 +75,8 @@ final class DiaryUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["appfair_mission"].waitForExistence(timeout: 10))
         shot(app, "appfair-settings")
         done.tap()
-        XCTAssertTrue(app.tabBars.buttons["今天"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["今天"].tap()
+        XCTAssertTrue(tab(app, "今天").waitForExistence(timeout: 10))
+        tab(app, "今天").tap()
         XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 10))
         app.buttons["quick-体重"].tap()
         let weight = app.textFields["weight-value"]
@@ -76,7 +87,7 @@ final class DiaryUITests: XCTestCase {
     @MainActor func testBackupAndFilePickerPresentInDayHost() {
         let app = launch(demo: true)
         XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["宠物"].tap()
+        tab(app, "宠物").tap()
         let backup = app.buttons["export-backup"]
         for _ in 0..<8 where !backup.isHittable { app.swipeUp() }
         XCTAssertTrue(backup.isHittable); backup.tap()
@@ -86,7 +97,7 @@ final class DiaryUITests: XCTestCase {
         let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel' OR label == '取消'")).firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 10)); shot(app, "backup-file-picker")
         cancel.tap()
-        XCTAssertTrue(app.tabBars.buttons["今天"].waitForExistence(timeout: 10))
+        XCTAssertTrue(tab(app, "今天").waitForExistence(timeout: 10))
     }
     @MainActor func testPhotoPickerReturnsToPresentedEditor() {
         let app = launch(demo: true)
@@ -111,7 +122,7 @@ final class DiaryUITests: XCTestCase {
                 guard reveal(app, element: add) else { return }; add.tap()
             }
             let name = app.textFields["food-name-\(i)"]
-            guard reveal(app, element: name, towardsEnd: false) else { return }
+            guard reveal(app, element: name) else { return }
             name.tap(); name.typeText(["Alpha", "Beta", "Gamma"][i])
             let amount = app.textFields["food-amount-\(i)"]
             guard reveal(app, element: amount) else { return }; amount.tap(); amount.typeText(String(i + 1))
@@ -142,6 +153,8 @@ final class DiaryUITests: XCTestCase {
             let end = origin.withOffset(CGVector(dx: form.frame.midX, dy: down ? high : low))
             start.press(forDuration: 0.05, thenDragTo: end)
         }
-        shot(app, "food-scroll-failure"); XCTFail("Unable to reveal \(element.identifier) in the food editor"); return false
+        shot(app, "food-scroll-failure")
+        let hierarchy = XCTAttachment(string: app.debugDescription); hierarchy.name = "food-editor-hierarchy"; hierarchy.lifetime = .keepAlways; add(hierarchy)
+        XCTFail("Unable to reveal the requested control in the food editor"); return false
     }
 }

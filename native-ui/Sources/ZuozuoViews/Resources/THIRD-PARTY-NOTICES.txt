@@ -1656,6 +1656,26 @@ Upstream license source: https://github.com/daybrite/day/blob/104921077b510b8f10
 
 
 ========================================================================
+day-toolkit-dom 0.7.20
+License: MPL-2.0
+Source: https://crates.io/crates/day-toolkit-dom/0.7.20
+
+Identical license text reproduced above under day-app 0.7.20 / daybrite__day__104921077b51__LICENSE.txt.
+
+Upstream license source: https://github.com/daybrite/day/blob/104921077b510b8f103878bf34abab200e41d66d/LICENSE
+
+
+========================================================================
+day-toolkit-uikit 0.7.20
+License: MPL-2.0
+Source: https://crates.io/crates/day-toolkit-uikit/0.7.20
+
+Identical license text reproduced above under day-app 0.7.20 / daybrite__day__104921077b51__LICENSE.txt.
+
+Upstream license source: https://github.com/daybrite/day/blob/104921077b510b8f103878bf34abab200e41d66d/LICENSE
+
+
+========================================================================
 dispatch2 0.3.1
 License: Zlib OR Apache-2.0 OR MIT
 Source: https://crates.io/crates/dispatch2/0.3.1
@@ -4304,6 +4324,16 @@ Upstream license source: https://github.com/madsmtm/objc2/blob/7b1abfd750a2cacae
 objc2-io-surface 0.3.2
 License: Zlib OR Apache-2.0 OR MIT
 Source: https://crates.io/crates/objc2-io-surface/0.3.2
+
+Identical license text reproduced above under block2 0.6.2 / madsmtm__objc2__b4167b582b2f__LICENSE.md.txt.
+
+Upstream license source: https://github.com/madsmtm/objc2/blob/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md
+
+
+========================================================================
+objc2-metal 0.3.2
+License: Zlib OR Apache-2.0 OR MIT
+Source: https://crates.io/crates/objc2-metal/0.3.2
 
 Identical license text reproduced above under block2 0.6.2 / madsmtm__objc2__b4167b582b2f__LICENSE.md.txt.
 

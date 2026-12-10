@@ -4,7 +4,6 @@ import UIKit
 /// A separate higher-level window also covers presented editors, file pickers and PDF sheets.
 struct WindowPrivacyShield: UIViewRepresentable {
     let lock: AppLock
-    let inactive: Bool
     // Explicit values keep the UIKit bridge subscribed to successful authentication and settings changes.
     let enabled: Bool
     let unlocked: Bool
@@ -17,7 +16,6 @@ struct WindowPrivacyShield: UIViewRepresentable {
     }
     func updateUIView(_ probe: Probe, context: Context) {
         context.coordinator.lock = lock
-        context.coordinator.inactive = inactive
         context.coordinator.render(probe: probe)
     }
     static func dismantleUIView(_ uiView: Probe, coordinator: Coordinator) { coordinator.dismiss() }
@@ -27,7 +25,6 @@ struct WindowPrivacyShield: UIViewRepresentable {
     }
     @MainActor final class Coordinator {
         var lock: AppLock?
-        var inactive = false
         var shield: UIWindow?
         weak var original: UIWindow?
         var suspended = false
@@ -55,7 +52,10 @@ struct WindowPrivacyShield: UIViewRepresentable {
                     }
                 })
             }
-            let covered = lock.enabled && (inactive || suspended || !lock.unlocked)
+            // Day uses scene lifecycle callbacks. An application-state snapshot can remain
+            // inactive after this scene is active, hiding the unlock action on cold launch.
+            let inactive = scene.activationState != .foregroundActive || suspended
+            let covered = lock.enabled && (inactive || !lock.unlocked)
             if shield == nil && covered {
                 let cover = UIWindow(windowScene: scene)
                 cover.windowLevel = .alert + 1
@@ -63,7 +63,7 @@ struct WindowPrivacyShield: UIViewRepresentable {
                 shield = cover
             }
             if let shield {
-                let content = LockCover(lock: lock, inactive: inactive || suspended)
+                let content = LockCover(lock: lock, inactive: inactive)
                 if let host = shield.rootViewController as? UIHostingController<LockCover> { host.rootView = content }
                 else { shield.rootViewController = UIHostingController(rootView: content) }
                 shield.isHidden = !covered

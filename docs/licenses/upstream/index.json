@@ -328,5 +328,23 @@
       "file": "Apache-2.0.txt",
       "source": "https://www.apache.org/licenses/LICENSE-2.0.txt"
     }
+  ],
+  "day-toolkit-dom@0.7.20": [
+    {
+      "file": "daybrite__day__104921077b51__LICENSE.txt",
+      "source": "https://github.com/daybrite/day/blob/104921077b510b8f103878bf34abab200e41d66d/LICENSE"
+    }
+  ],
+  "day-toolkit-uikit@0.7.20": [
+    {
+      "file": "daybrite__day__104921077b51__LICENSE.txt",
+      "source": "https://github.com/daybrite/day/blob/104921077b510b8f103878bf34abab200e41d66d/LICENSE"
+    }
+  ],
+  "objc2-metal@0.3.2": [
+    {
+      "file": "madsmtm__objc2__7b1abfd750a2__LICENSE.md.txt",
+      "source": "https://github.com/madsmtm/objc2/blob/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+    }
   ]
 }

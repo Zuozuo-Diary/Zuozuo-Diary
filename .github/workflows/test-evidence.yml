@@ -1,0 +1,45 @@
+name: Export native test evidence
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: Build run containing the native XCTest result bundles
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dayscript-reports-screenshots-ios-uikit-*
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+          path: results
+      - name: Export screenshots and summaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p exported
+          for archive in results/*/native/xctest-evidence.tar.gz; do
+            [[ -f "$archive" ]] || continue
+            device="$(basename "$(dirname "$(dirname "$archive")")")"
+            work="$RUNNER_TEMP/$device"
+            mkdir -p "$work" "exported/$device"
+            tar -xzf "$archive" -C "$work"
+            for bundle in "$work"/*.xcresult; do
+              [[ -d "$bundle" ]] || continue
+              name="$(basename "$bundle" .xcresult)"
+              xcrun xcresulttool export attachments --path "$bundle" --output-path "exported/$device/$name"
+              xcrun xcresulttool get test-results summary --path "$bundle" > "exported/$device/$name-summary.json"
+            done
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-test-evidence-${{ inputs.run-id }}
+          path: exported
+          if-no-files-found: error

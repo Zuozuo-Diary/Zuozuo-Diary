@@ -9,6 +9,17 @@ report_root="$project_root/build/day${DAY_FLAVOR:+/flavors/$DAY_FLAVOR}/reports/
 mkdir -p "$report_root"
 preserve_results() {
   local result=$?
+  for bundle in "$test_root"/*.xcresult; do
+    [[ -d "$bundle" ]] || continue
+    local name
+    name="$(basename "$bundle" .xcresult)"
+    if ! xcrun xcresulttool export attachments --path "$bundle" --output-path "$test_root/attachments/$name" > "$test_root/$name-attachments.log" 2>&1; then
+      echo "::warning::Attachment export failed; the complete xcresult is retained."
+    fi
+    if ! xcrun xcresulttool get test-results summary --path "$bundle" > "$test_root/$name-summary.json" 2> "$test_root/$name-summary.log"; then
+      echo "::warning::Summary export failed; inspect the retained test log and xcresult."
+    fi
+  done
   tar --exclude=DerivedData --exclude=SourcePackages -czf "$report_root/xctest-evidence.tar.gz" -C "$test_root" .
   return "$result"
 }
@@ -53,6 +64,7 @@ xcodegen generate --spec "$test_root/project.json" --project "$test_root"
 for scheme in NativeIntegration DayUI; do
   xcodebuild test -project "$test_root/NativeTests.xcodeproj" -scheme "$scheme" \
     -destination "platform=iOS Simulator,id=$simulator" -parallel-testing-enabled NO \
+    -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 \
     -derivedDataPath "$test_root/DerivedData" -clonedSourcePackagesDirPath "$test_root/SourcePackages" \
     -resultBundlePath "$test_root/$scheme.xcresult" CODE_SIGNING_ALLOWED=NO \
     2>&1 | tee "$test_root/$scheme.log"

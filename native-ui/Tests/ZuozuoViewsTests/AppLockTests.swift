@@ -3,6 +3,26 @@ import SwiftUI
 @testable import ZuozuoViews
 
 final class AppLockTests: XCTestCase {
+    @MainActor func testSceneActivationOffersUnlockWithoutApplicationNotification() async throws {
+        let suite = "lock-scene-" + UUID().uuidString; let preferences = UserDefaults(suiteName: suite)!
+        defer { preferences.removePersistentDomain(forName: suite) }
+        var attempts = 0
+        let lock = AppLock(preferences: preferences, evaluation: { attempts += 1; return false })
+        lock.enabled = true; lock.unlocked = true
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let probe = WindowPrivacyShield.Probe()
+        let window = UIWindow(windowScene: scene); let controller = UIViewController()
+        window.rootViewController = controller; controller.view.addSubview(probe); window.isHidden = false
+        let coordinator = WindowPrivacyShield.Coordinator(); coordinator.lock = lock
+        defer { coordinator.dismiss(); window.isHidden = true; window.rootViewController = nil }
+        coordinator.render(probe: probe)
+        NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
+        XCTAssertFalse(window.isUserInteractionEnabled); XCTAssertFalse(lock.unlocked)
+        NotificationCenter.default.post(name: UIScene.didActivateNotification, object: scene)
+        for _ in 0..<50 where attempts == 0 { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertEqual(attempts, 1)
+        XCTAssertFalse(window.isUserInteractionEnabled, "An unsuccessful unlock must keep records covered")
+    }
     @MainActor func testBackgroundInvalidatesInFlightAuthentication() async {
         let suite = "lock-" + UUID().uuidString; let preferences = UserDefaults(suiteName: suite)!
         defer { preferences.removePersistentDomain(forName: suite) }
@@ -38,6 +58,6 @@ final class AppLockTests: XCTestCase {
 private struct PrivacyTestHost: View {
     let lock: AppLock
     var body: some View {
-        Color.clear.background(WindowPrivacyShield(lock: lock, inactive: false, enabled: lock.enabled, unlocked: lock.unlocked, authenticating: lock.authenticating))
+        Color.clear.background(WindowPrivacyShield(lock: lock, enabled: lock.enabled, unlocked: lock.unlocked, authenticating: lock.authenticating))
     }
 }

@@ -28,7 +28,7 @@ name = "dayapp"
 [dependencies]
 day = { package = "day-app", version = "0.*", features = ["model"] }
 day-piece-settings = { version = "0.*" }
-# The items are saved as JSON in the preferences (src/model.rs).
+# The native diary persists through ZuozuoCore; Day hosts native views and preferences.
 day-piece-swiftui = "0.*"
 day-piece-appfair = "0.*"
 
