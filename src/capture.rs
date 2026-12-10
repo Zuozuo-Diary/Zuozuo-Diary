@@ -1,7 +1,8 @@
 // Copyright 2026 1AliceLiu
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Explicit, isolated store-image navigation; native hit testing is covered separately by XCTest.
-use day::{Case, Signal};
+use day::Case;
+use day::prelude::Signal;
 use std::cell::Cell;
 
 thread_local! {

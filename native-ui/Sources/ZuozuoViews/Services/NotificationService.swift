@@ -21,17 +21,24 @@ final class NotificationService {
     private let center = UNUserNotificationCenter.current()
     private let client: any NotificationClient
     private let preferences: UserDefaults
+    private let systemEnabled: Bool
     private var queued: DiaryData?
     private var syncing = false
-    init(client: (any NotificationClient)? = nil, preferences: UserDefaults = .standard) {
+    init(client: (any NotificationClient)? = nil, preferences: UserDefaults = .standard, systemEnabled: Bool = true) {
         self.client = client ?? SystemNotificationClient(); self.preferences = preferences
+        self.systemEnabled = systemEnabled
     }
     func requestPermission() async throws -> Bool {
-        try await center.requestAuthorization(options: [.alert, .sound, .badge])
+        guard systemEnabled else { return false }
+        return try await center.requestAuthorization(options: [.alert, .sound, .badge])
     }
-    func status() async -> UNAuthorizationStatus { await center.notificationSettings().authorizationStatus }
+    func status() async -> UNAuthorizationStatus {
+        guard systemEnabled else { return .notDetermined }
+        return await center.notificationSettings().authorizationStatus
+    }
     func resetHistory() { preferences.removeObject(forKey: "scheduledReminderOccurrences") }
     func synchronize(_ data: DiaryData) async {
+        guard systemEnabled else { return }
         queued = data
         guard !syncing else { return }
         syncing = true; defer { syncing = false }

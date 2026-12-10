@@ -6,18 +6,22 @@ import ZuozuoCore
 @Observable @MainActor
 final class DiaryStore {
     private(set) var data = DiaryData()
-    var selectedID = UserDefaults.standard.string(forKey: "selectedPet") ?? ""
+    var selectedID: String
+    private let preferences: UserDefaults
     var busy = false
     var loaded = false
     var loadError: String?
     var message: String?
     let repository: DiaryRepository?
     let backups = BackupService()
-    let notifications = NotificationService()
+    let notifications: NotificationService
     var pet: Pet? { data.pets.first { $0.id == selectedID } ?? data.pets.first }
     var petID: String { pet?.id ?? "" }
     var entries: [Entry] { DiaryReports.filter(data, petID: petID) }
-    init(root: URL? = nil) {
+    init(root: URL? = nil, preferences: UserDefaults = .standard, notifications: NotificationService? = nil) {
+        self.preferences = preferences
+        selectedID = preferences.string(forKey: "selectedPet") ?? ""
+        self.notifications = notifications ?? NotificationService(preferences: preferences)
         let base = root ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("ZuozuoDiary", isDirectory: true)
         do { repository = try DiaryRepository(root: base) }
         catch { repository = nil; loadError = error.localizedDescription }
@@ -31,7 +35,7 @@ final class DiaryStore {
         loaded = true
         if loadError == nil { await notifications.synchronize(data) }
     }
-    func select(_ id: String) { selectedID = id; UserDefaults.standard.set(id, forKey: "selectedPet") }
+    func select(_ id: String) { selectedID = id; preferences.set(id, forKey: "selectedPet") }
     private func selectValidPet() { if !data.pets.contains(where: { $0.id == selectedID }) { select(data.pets.first?.id ?? "") } }
     func mutate(_ change: (inout DiaryData) throws -> Void) async throws {
         guard let repository else { throw DiaryError("本地存储不可用") }

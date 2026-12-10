@@ -24,5 +24,5 @@ This grant covers the project's original source, documentation and original asse
 
 Third-party material retains its own license and notices. In particular, ZIPFoundation 0.9.21 is MIT-licensed; its complete notice remains in `native-ui/Sources/ZuozuoViews/Resources/ZIPFoundation-LICENSE.txt`. Apple and Android system frameworks are not relicensed by this project. Future Day integration must preserve Day's MPL-2.0 notices, the App Fair module's GPL notices, and the notices of all other dependencies.
 
-Author: <https://github.com/1AliceLiu>  
+Author: <https://github.com/1AliceLiu>
 Project: <https://github.com/1AliceLiu/zuozuo-diary>

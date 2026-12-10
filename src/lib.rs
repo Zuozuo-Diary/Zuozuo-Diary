@@ -3,7 +3,6 @@
 //! The Day host reuses the native diary and installs the real App Fair preferences provider.
 use day::prelude::*;
 use day_piece_settings::prelude::*;
-use day_piece_swiftui::SwiftUiBuilder;
 
 mod capture;
 mod pages;

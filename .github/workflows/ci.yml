@@ -41,8 +41,11 @@ jobs:
       target-scripts: |
         ios-uikit: dayscript/ios.yaml
         web-dom: dayscript/web.yaml
+      target-packages: |
+        ios-uikit: xcodegen
       script-setup: |
         if [ "$DAY_SCRIPT_TARGET" = "ios-uikit" ]; then
+          bash scripts/test-native-host.sh
           export SIMCTL_CHILD_ZUOZUO_CAPTURE_DEMO=1
         fi
       locales: all

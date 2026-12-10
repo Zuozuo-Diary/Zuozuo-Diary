@@ -38,7 +38,7 @@ struct PetsView: View {
                 }
             }
             Section {
-                Button { Task { await export() } } label: { Label("导出完整备份（含照片）", systemImage: "square.and.arrow.up") }.disabled(store.loadError != nil || preparing)
+                Button { Task { await export() } } label: { Label("导出完整备份（含照片）", systemImage: "square.and.arrow.up") }.disabled(store.loadError != nil || preparing).accessibilityIdentifier("export-backup")
                 Button { importing = true } label: { Label("从备份恢复", systemImage: "square.and.arrow.down") }.disabled(preparing).accessibilityIdentifier("restore-backup")
                 if preparing { ProgressView("正在处理备份…") }
                 if store.loadError != nil { Button("重新读取本地记录") { Task { await store.load() } } }

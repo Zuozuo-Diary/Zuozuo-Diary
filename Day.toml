@@ -3,7 +3,7 @@
 schema = 1
 
 [app]
-id = "com.1AliceLiu.zuozuodiary.appfair"
+id = "com.aliceliu.zuozuodiary.appfair"
 title = "Zuozuo Diary"
 build = 1
 targets = ["ios-uikit", "web-dom"]

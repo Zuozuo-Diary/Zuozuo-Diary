@@ -5,7 +5,7 @@
 // Day.toml [app] and Cargo.toml [package] on every `day build`.
 PRODUCT_NAME = ZuozuoDiary
 DAY_APP_TITLE = Zuozuo Diary
-PRODUCT_BUNDLE_IDENTIFIER = com.1AliceLiu.zuozuodiary.appfair
+PRODUCT_BUNDLE_IDENTIFIER = com.aliceliu.zuozuodiary.appfair
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 

@@ -1,8 +1,11 @@
 import XCTest
 
 final class DiaryUITests: XCTestCase {
+    @MainActor func application() -> XCUIApplication {
+        XCUIApplication(bundleIdentifier: ProcessInfo.processInfo.environment["ZUOZUO_APP_ID"] ?? "com.aliceliu.zuozuodiary.appfair")
+    }
     @MainActor func launch(demo: Bool) -> XCUIApplication {
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--reset-ui-data"] + (demo ? ["--demo-data"] : [])
+        let app = application(); app.launchArguments = ["--ui-testing", "--reset-ui-data"] + (demo ? ["--demo-data"] : [])
         app.launch(); return app
     }
     @MainActor func shot(_ app: XCUIApplication, _ name: String) {
@@ -30,13 +33,53 @@ final class DiaryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["体重 · 3.2 kg"].waitForExistence(timeout: 10))
     }
     @MainActor func testLockCoversPresentedEditorAfterBackground() {
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--reset-ui-data", "--demo-data", "--lock-on-background"]; app.launch()
+        let app = application(); app.launchArguments = ["--ui-testing", "--reset-ui-data", "--demo-data", "--lock-on-background"]; app.launch()
         let quick = app.buttons["quick-体重"]; XCTAssertTrue(quick.waitForExistence(timeout: 15)); quick.tap()
         XCTAssertTrue(app.textFields["weight-value"].waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home); app.activate()
         XCTAssertTrue(app.staticTexts["privacy-lock-cover"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.textFields["weight-value"].isHittable)
         shot(app, "locked-editor")
+    }
+    @MainActor func testPersistedLockShowsUnlockOnColdLaunch() {
+        let app = application()
+        app.launchArguments = ["--ui-testing", "--reset-ui-data", "--demo-data", "--lock-at-launch"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["privacy-lock-cover"].waitForExistence(timeout: 15))
+        app.terminate(); app.launchArguments = ["--ui-testing"]; app.launch()
+        XCTAssertTrue(app.staticTexts["privacy-lock-cover"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["解锁"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["quick-体重"].isHittable)
+        shot(app, "cold-launch-lock")
+    }
+    @MainActor func testAppFairSettingsReturnsToDiary() {
+        let app = launch(demo: true)
+        XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["宠物"].tap()
+        let settings = app.buttons["appfair-settings"]
+        for _ in 0..<10 where !settings.isHittable { app.swipeUp() }
+        XCTAssertTrue(settings.isHittable); settings.tap()
+        let done = app.buttons["settings_done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 15)); shot(app, "appfair-settings")
+        done.tap()
+        XCTAssertTrue(app.tabBars.buttons["今天"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["今天"].tap()
+        XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 10))
+    }
+    @MainActor func testBackupAndFilePickerPresentInDayHost() {
+        let app = launch(demo: true)
+        XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["宠物"].tap()
+        let backup = app.buttons["export-backup"]
+        for _ in 0..<8 where !backup.isHittable { app.swipeUp() }
+        XCTAssertTrue(backup.isHittable); backup.tap()
+        XCTAssertTrue(app.staticTexts["完整备份已生成"].waitForExistence(timeout: 15)); shot(app, "backup-preview")
+        app.buttons["关闭"].tap()
+        app.buttons["restore-backup"].tap()
+        let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel' OR label == '取消'")).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10)); shot(app, "backup-file-picker")
+        cancel.tap()
+        XCTAssertTrue(app.tabBars.buttons["今天"].waitForExistence(timeout: 10))
     }
     @MainActor func testRemovingFocusedFoodDoesNotChangeOtherRows() {
         let app = launch(demo: true); XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15)); app.buttons["quick-饮食"].tap()
