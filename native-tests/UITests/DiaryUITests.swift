@@ -1,4 +1,5 @@
 import XCTest
+import LocalAuthentication
 
 final class DiaryUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -63,17 +64,31 @@ final class DiaryUITests: XCTestCase {
         XCTAssertTrue(unlock.waitForExistence(timeout: 10)); XCTAssertTrue(unlock.isHittable); XCTAssertTrue(unlock.isEnabled)
         XCTAssertFalse(app.buttons["quick-体重"].isHittable)
         shot(app, "cold-launch-lock")
+        let errors = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'authentication-error-'"))
+        XCTAssertEqual(errors.count, 0, "A fresh unlock must not reuse a previous error")
         unlock.tap()
-        // The real system passcode sheet temporarily deactivates the app scene.
-        // Leaving the app invalidates that request; returning must offer a retry.
-        let systemPrompt = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: unlock)
-        XCTAssertEqual(XCTWaiter.wait(for: [systemPrompt], timeout: 10), .completed)
+        // A system prompt hides the app's Unlock action. A simulator may instead
+        // reject credentials; accept only that exact LAError, never a host/presentation error.
+        let rejectionID = "authentication-error-\(LAError.errorDomain)-\(LAError.Code.authenticationFailed.rawValue)"
+        let rejection = app.staticTexts[rejectionID]
+        let outcome = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !unlock.exists || rejection.exists }, object: nil)
+        let result = XCTWaiter.wait(for: [outcome], timeout: 10)
         let authentication = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        authentication.name = "system-authentication"; authentication.lifetime = .keepAlways; add(authentication)
+        authentication.name = "authentication-outcome"; authentication.lifetime = .keepAlways; add(authentication)
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = "authentication-domain-code"; hierarchy.lifetime = .keepAlways; add(hierarchy)
+        XCTAssertEqual(result, .completed, "Expected a system prompt or LAError.authenticationFailed; inspect authentication-domain-code")
+        for error in errors.allElementsBoundByIndex { XCTAssertEqual(error.identifier, rejectionID) }
+        if rejection.exists {
+            XCTAssertTrue(unlock.isEnabled); XCTAssertTrue(unlock.isHittable)
+            XCTAssertFalse(app.buttons["quick-体重"].isHittable)
+        }
+        // Leaving the app invalidates any pending request; returning must offer a retry.
         XCUIDevice.shared.press(.home); app.activate()
         XCTAssertTrue(unlock.waitForExistence(timeout: 10))
         let retry = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true AND hittable == true"), object: unlock)
         XCTAssertEqual(XCTWaiter.wait(for: [retry], timeout: 10), .completed)
+        for error in errors.allElementsBoundByIndex { XCTAssertEqual(error.identifier, rejectionID) }
         XCTAssertFalse(app.buttons["quick-体重"].isHittable)
         shot(app, "authentication-retry")
     }

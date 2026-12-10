@@ -8,6 +8,7 @@ final class AppLock {
     var unlocked: Bool
     var authenticating = false
     var message = ""
+    private(set) var authenticationError: NSError?
     private let preferences: UserDefaults
     private let evaluation: (() async throws -> Bool)?
     private var generation = 0
@@ -19,6 +20,7 @@ final class AppLock {
     }
     func authenticate() async -> Bool {
         guard !authenticating else { return false }
+        message = ""; authenticationError = nil
         authenticating = true; defer { authenticating = false }
         let ticket = generation
         do {
@@ -30,7 +32,13 @@ final class AppLock {
             }
             guard ticket == generation else { return false }
             unlocked = success; message = ""; return success
-        } catch { if ticket == generation { message = error.localizedDescription }; return false }
+        } catch {
+            if ticket == generation {
+                authenticationError = error as NSError
+                message = error.localizedDescription
+            }
+            return false
+        }
     }
     func setEnabled(_ value: Bool) async {
         if await authenticate() { enabled = value; preferences.set(value, forKey: "appLock"); unlocked = true }

@@ -90,6 +90,7 @@ private struct LockCover: View {
                 Text("左左日记已锁定").font(.title2.bold()).accessibilityIdentifier("privacy-lock-cover")
                 if !inactive {
                     Text(lock.message).font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier(lock.authenticationError.map { "authentication-error-\($0.domain)-\($0.code)" } ?? "authentication-message")
                     Button("解锁") { Task { _ = await lock.authenticate() } }.buttonStyle(.borderedProminent).disabled(lock.authenticating)
                 }
             }.padding(28)

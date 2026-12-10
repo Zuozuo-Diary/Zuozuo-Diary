@@ -41,13 +41,19 @@ final class AppLockTests: XCTestCase {
         XCTAssertFalse(success); XCTAssertFalse(lock.unlocked)
     }
     @MainActor func testCancelledThenSuccessfulUnlockRestoresInteraction() async throws {
+        try await verifyFailedThenSuccessfulUnlock(.userCancel)
+    }
+    @MainActor func testRejectedCredentialsThenSuccessfulUnlockRestoresInteraction() async throws {
+        try await verifyFailedThenSuccessfulUnlock(.authenticationFailed)
+    }
+    @MainActor private func verifyFailedThenSuccessfulUnlock(_ code: LAError.Code) async throws {
         let suite = "lock-window-" + UUID().uuidString; let preferences = UserDefaults(suiteName: suite)!
         defer { preferences.removePersistentDomain(forName: suite) }
         var completion: CheckedContinuation<Bool, Never>?
         var attempts = 0
         let lock = AppLock(preferences: preferences, evaluation: {
             attempts += 1
-            if attempts == 1 { throw NSError(domain: LAError.errorDomain, code: LAError.Code.userCancel.rawValue) }
+            if attempts == 1 { throw NSError(domain: LAError.errorDomain, code: code.rawValue) }
             return await withCheckedContinuation { completion = $0 }
         }); lock.enabled = true; lock.unlocked = false
         let view = PrivacyTestHost(lock: lock)
@@ -58,10 +64,14 @@ final class AppLockTests: XCTestCase {
         XCTAssertFalse(window.isUserInteractionEnabled)
         let cancelled = await lock.authenticate()
         XCTAssertFalse(cancelled); XCTAssertFalse(lock.unlocked); XCTAssertFalse(lock.authenticating)
+        XCTAssertEqual(lock.authenticationError?.domain, LAError.errorDomain)
+        XCTAssertEqual(lock.authenticationError?.code, code.rawValue)
+        XCTAssertFalse(lock.message.isEmpty)
         XCTAssertFalse(window.isUserInteractionEnabled)
         let task = Task { await lock.authenticate() }
         for _ in 0..<50 where completion == nil { try await Task.sleep(nanoseconds: 50_000_000) }
         let resume = try XCTUnwrap(completion)
+        XCTAssertNil(lock.authenticationError); XCTAssertTrue(lock.message.isEmpty)
         XCTAssertFalse(window.isUserInteractionEnabled)
         resume.resume(returning: true)
         let success = await task.value; XCTAssertTrue(success)

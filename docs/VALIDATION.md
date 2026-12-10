@@ -34,9 +34,13 @@ XCTest uses `--ui-testing` with an isolated test repository and preference suite
 `--demo-data` alone never populates the normal diary. These rules have regression tests.
 
 The privacy cover offers an explicit Unlock action. Scene activation alone does not start another
-system authentication request. The UI regression covers cold launch, the real system passcode
-sheet, background cancellation and returning to an enabled Unlock action. Integration tests cover
-user cancellation followed by a successful retry, and rejection of stale backgrounded requests.
+system authentication request. The UI regression covers cold launch, the real authentication
+request, continued privacy coverage and returning to an enabled Unlock action. It accepts either
+the system prompt taking focus or the exact LocalAuthentication `authenticationFailed` error;
+other errors (including `notInteractive` or `invalidContext`) fail the check. Retained accessibility
+attachments identify the actual error domain/code. Integration tests inject cancellation, rejected
+credentials and a later successful result to verify retry/interaction, plus stale backgrounded
+request rejection. Simulator tests do not prove successful biometric/passcode entry on real hardware.
 
 ## Manual inspection before submission
 
