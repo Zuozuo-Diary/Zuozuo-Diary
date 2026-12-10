@@ -41,6 +41,15 @@ jobs:
               fi
             done
           done
+      - name: Render authentication service logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          find exported -type d -name system.logarchive -print0 | while IFS= read -r -d '' archive; do
+            /usr/bin/log show --archive "$archive" --style compact --info --debug \
+              --predicate 'process == "CoreAuthUI" OR process == "coreauthd" OR (process == "ZuozuoDiary" AND subsystem BEGINSWITH "com.apple.LocalAuthentication")' \
+              > "${archive}-authentication.txt" 2> "${archive}-authentication.stderr"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: native-test-evidence-${{ inputs.run-id }}
