@@ -7,3 +7,4 @@ source_link = 源码与发布进度
 android_link = 下载现有安卓版本
 privacy_link = 隐私与本地数据
 appfair_settings = App Fair 设置
+permission_biometrics = 使用 Face ID 解锁保存在本机的宠物照护记录。

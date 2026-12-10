@@ -22,7 +22,8 @@ You should have received a copy of the GNU General Public License along with thi
 
 This grant covers the project's original source, documentation and original assets from the GPL migration commit onward. Existing release tags and their attached notices are not rewritten. Contributors retain copyright; original contributions submitted for inclusion use the same project license.
 
-Third-party material retains its own license and notices. In particular, ZIPFoundation 0.9.21 is MIT-licensed; its complete notice remains in `native-ui/Sources/ZuozuoViews/Resources/ZIPFoundation-LICENSE.txt`. Apple and Android system frameworks are not relicensed by this project. Future Day integration must preserve Day's MPL-2.0 notices, the App Fair module's GPL notices, and the notices of all other dependencies.
+Third-party material retains its own license and notices. In particular, ZIPFoundation 0.9.21 is MIT-licensed; its complete notice remains in `native-ui/Sources/ZuozuoViews/Resources/ZIPFoundation-LICENSE.txt`. Apple and Android system frameworks are not relicensed by this project. Day and its bridge/settings components retain MPL-2.0 licensing; day-piece-appfair retains GPL-2.0-or-later. See [third-party notices](docs/THIRD_PARTY.md). Dependency source versions and crates.io checksums are pinned by Cargo.lock.
 
 Author: <https://github.com/1AliceLiu>
-Project: <https://github.com/1AliceLiu/zuozuo-diary>
+Project: <https://github.com/Zuozuo-Diary/Zuozuo-Diary>
+Original Android project: <https://github.com/1AliceLiu/zuozuo-diary>

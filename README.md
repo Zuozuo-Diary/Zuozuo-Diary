@@ -35,7 +35,9 @@ cargo test --locked
 cargo clippy --all-targets --locked -- -D warnings
 day lint --strict
 swift test --package-path native-core
-day launch -t ios-uikit --script dayscript/ios.yaml
+day launch -t ios-uikit --script dayscript/ios.yaml --env ZUOZUO_CAPTURE_DEMO=1
 ```
+
+The iOS screenshot command uses synthetic data in isolated simulator storage. Normal launches start with the user's own local diary. CI additionally runs `native-tests` against the real Day bundle; see [validation instructions](docs/VALIDATION.md).
 
 GPL-2.0-or-later; see [LICENSE.md](LICENSE.md) and the complete [LICENSE.txt](LICENSE.txt). Authors retain copyright. GPL-compliant redistribution, including sales, is permitted. Official releases remain free. Third-party components retain their own licenses.

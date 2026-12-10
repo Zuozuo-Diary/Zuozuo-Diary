@@ -7,3 +7,4 @@ source_link = Source code and release status
 android_link = Download the existing Android app
 privacy_link = Privacy and local data
 appfair_settings = App Fair settings
+permission_biometrics = Unlock the pet-care records stored on this device with Face ID.

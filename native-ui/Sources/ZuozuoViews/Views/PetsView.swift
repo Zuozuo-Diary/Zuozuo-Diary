@@ -55,7 +55,7 @@ struct PetsView: View {
                 Button { NotificationCenter.default.post(name: Notification.Name("zuozuo.open.appfair"), object: nil) } label: { Label("App Fair", systemImage: "square.grid.2x2") }.accessibilityIdentifier("appfair-settings")
                 Link(destination: DiaryOptions.source) { Label("1AliceLiu · GitHub 官方免费下载", systemImage: "link") }
                 NavigationLink { AboutView() } label: { Label("关于、版权与第三方声明", systemImage: "info.circle") }
-                LabeledContent("版本", value: "iOS 1.0 · 功能对应 Android 1.3.1")
+                LabeledContent("版本", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
             }
             if store.pet != nil { Section { Button("删除当前宠物与其全部记录", role: .destructive) { deleting = true }.disabled(store.loadError != nil) } }
         }

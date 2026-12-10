@@ -18,6 +18,9 @@ pub fn root() -> impl Piece {
             About::from_manifest()
                 .website("https://zuozuo-diary.github.io/Zuozuo-Diary/")
                 .source("https://github.com/Zuozuo-Diary/Zuozuo-Diary")
+                .licenses(include_str!(
+                    "../native-ui/Sources/ZuozuoViews/Resources/THIRD-PARTY-NOTICES.txt"
+                ))
                 .privacy("https://github.com/Zuozuo-Diary/Zuozuo-Diary/blob/main/docs/PRIVACY.md"),
         )
         .group(general_group(res::locales::ALL))

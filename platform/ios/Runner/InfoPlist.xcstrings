@@ -1,5 +1,23 @@
 {
   "sourceLanguage": "en",
-  "strings": {},
+  "strings": {
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock the pet-care records stored on this device with Face ID."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Face ID 解锁保存在本机的宠物照护记录。"
+          }
+        }
+      }
+    }
+  },
   "version": "1.0"
 }

@@ -1,7 +1,7 @@
 # Working on this Day app
 
-This app uses native widgets through Day. Its starter has one main window, Welcome and Items
-sections, and Settings in the desktop app menu or mobile navigation.
+This app hosts the native SwiftUI pet diary through Day and installs the real App Fair settings
+provider. The web target is a project information page. The diary UI is currently Simplified Chinese.
 
 ## Day documentation
 
@@ -20,16 +20,18 @@ Use examples with the API supported by this project's Day dependency version. Ch
 
 ## Project map
 
-- `src/lib.rs`: the window, typed routes, navigation, menus, and Settings and About through
-  `day-piece-settings`.
-- `src/model.rs`: the item model, the shared `Scene` state, its persistence, and unit tests.
-- `src/pages.rs`: the Welcome page, the item list, and the item editor.
+- `src/lib.rs`: the native view factory and Settings/About through `day-piece-settings`.
+- `src/capture.rs`: isolated simulator screenshot navigation, separate from interaction tests.
+- `src/pages.rs`: localized project information for web.
+- `native-core/`: local data, reports, atomic persistence and the backup contract.
+- `native-ui/`: native screens, authentication, photos, ZIP, PDF and reminders.
+- `native-tests/`: XCTest host configuration and tests targeting the actual Day app.
+- `scripts/test-native-host.sh`: CI simulator tests and retained results.
 - `resource/locales/<locale>/app.ftl`: app-owned UI strings.
 - `resource/`: bundled vectors, images, fonts, and data assets.
-- `dayscript/demo.yaml`: the portable walkthrough and its screenshots.
+- `dayscript/ios.yaml` and `dayscript/web.yaml`: target-specific walkthroughs and screenshots.
 - `Day.toml`: app identity, targets, window options, and permissions.
-- `platform/android/AndroidManifest.xml`: optional Android manifest overlay; keep only app-specific
-  declarations, following https://daybrite.dev/docs/reference/platforms/android-material#manifest-customization.
+- `platform/ios/Runner/main.swift`: Day entry and main-thread App Fair settings bridge.
 - `platform/`: app-owned native sources and configuration; build projects are generated under `build/`.
 
 ## Conventions
@@ -51,8 +53,10 @@ Use examples with the API supported by this project's Day dependency version. Ch
 - Keep shared state in `Scene`, accessed through `Scene::ambient()`. Use reactive bindings for
   controls and untracked reads in action callbacks when no subscription is intended.
 - Prefer semantic pieces such as `form`, `section`, and `labeled` over custom layout.
-- Add new pages to `src/pages.rs`, their typed routes and navigation to `src/lib.rs`, and
-  portable steps to `dayscript/demo.yaml`, asserting text through localization keys.
+- Add portable project pages to `src/pages.rs` and matching `dayscript/web.yaml` steps,
+  asserting text through localization keys. Native diary changes belong in `native-ui`.
+- Never seed demo data into normal storage. Capture/test modes isolate files, preferences,
+  application lock and notification effects. Device release builds always use normal mode.
 - Keep test fixtures in the repository. Synthetic test text is separate from shipped UI text.
 
 ## Validation
@@ -67,7 +71,7 @@ leftover `dbg!`, `todo!` and `unimplemented!`. Fix a finding in the code rather 
 `#[expect(clippy::<lint>, reason = "…")]` on the narrowest item with a specific reason. Do not
 remove lints from the `[lints.clippy]` table unless the project's owner asks for a change;
 `day lint` reports a default lint that is missing, and `day lint --fix` adds it.
-Run the walkthrough with `day launch -t <target> --script dayscript/demo.yaml` and inspect the
+Run the matching target walkthrough (see README for isolated capture flags) and inspect the
 screenshots of changed screens. Use `day drive -t <target> --steps-json '[…]'` to inspect a
 running app. Available Day MCP tools provide equivalent launch and drive operations.
 

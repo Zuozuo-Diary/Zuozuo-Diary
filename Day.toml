@@ -8,6 +8,10 @@ title = "Zuozuo Diary"
 build = 1
 targets = ["ios-uikit", "web-dom"]
 
+[permissions]
+biometrics = true
+notifications = true
+
 # The window's size and minimum size in points, for every platform with resizable windows.
 [window]
 width = 960

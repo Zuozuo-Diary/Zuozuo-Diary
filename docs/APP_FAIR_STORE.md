@@ -1,6 +1,6 @@
 # App Store listing and review notes / 商店文案与审核说明
 
-**Draft for the planned App Fair release. Not uploaded to App Store Connect.** These descriptions refer to the existing native iOS features and must be checked against the eventual Day build. The UI is currently Simplified Chinese; English listing text does not imply a translated English interface. See [submission status](APP_FAIR.md).
+**Draft for the planned App Fair release. Not uploaded to App Store Connect.** These descriptions refer to the existing native iOS features and must be checked against the eventual Day build. The UI is currently Simplified Chinese; English listing text does not imply a translated English interface. See the [repository status](../README.md) and [CI runs](https://github.com/Zuozuo-Diary/Zuozuo-Diary/actions).
 
 ## 简体中文商店文案
 
@@ -51,11 +51,11 @@ No login, server account, payment or demo credentials are required. A new instal
 3. Open 报告 (Reports), select the relevant month/year for weight charts and a period for the diet/care module. Preview a PDF and save/share it using the system sheet.
 4. In 宠物, export a full ZIP backup. Import that ZIP, inspect the preview and explicitly confirm replacement. Only use disposable review data, because restore replaces the local diary.
 5. If desired, enable a local reminder and allow notifications; enable device authentication only on a test device with an available device passcode/biometric setup. Denying optional permissions should not prevent ordinary record keeping.
-6. In the future Day build, verify the real App Fair settings entry and its back navigation. This entry is not yet present in the current standalone iOS preview.
+6. In 宠物 (Pets), scroll to App Fair, open its actual settings group, then close settings and continue using the diary. This module is included in the Day build.
 
 ## Items still required before uploading
 
-- Maintainer-approved target scope and fully tested Day build.
+- Fully tested Day build. Requested catalog scope: iOS / Apple App Store only; the web target supplies the project website. Final inclusion remains subject to App Fair review.
 - Actual package identifier, version/build and public source tag/commit.
 - Generated project website and public privacy/support links for the submitted version.
 - Real iPhone and iPad screenshots from that build, matching each declared storefront locale and supported device class.
