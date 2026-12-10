@@ -37,7 +37,8 @@ The privacy cover offers an explicit Unlock action. Scene activation alone does 
 system authentication request. The UI regression covers cold launch, the real authentication
 request, continued privacy coverage and returning to an enabled Unlock action. It accepts either
 the system prompt taking focus or the exact LocalAuthentication `authenticationFailed` error;
-other errors (including `notInteractive` or `invalidContext`) fail the check. Retained accessibility
+after the test deliberately presses Home, `userCancel` and `systemCancel` are also valid outcomes.
+Other errors (including `appCancel`, `notInteractive` or `invalidContext`) fail the check. Retained accessibility
 attachments identify the actual error domain/code. Integration tests inject cancellation, rejected
 credentials and a later successful result to verify retry/interaction, plus stale backgrounded
 request rejection. Simulator tests do not prove successful biometric/passcode entry on real hardware.

@@ -77,20 +77,28 @@ final class DiaryUITests: XCTestCase {
         authentication.name = "authentication-outcome"; authentication.lifetime = .keepAlways; add(authentication)
         let hierarchy = XCTAttachment(string: app.debugDescription)
         hierarchy.name = "authentication-domain-code"; hierarchy.lifetime = .keepAlways; add(hierarchy)
+        let systemHierarchy = XCTAttachment(string: XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription)
+        systemHierarchy.name = "authentication-system-hierarchy"; systemHierarchy.lifetime = .keepAlways; add(systemHierarchy)
         XCTAssertEqual(result, .completed, "Expected a system prompt or LAError.authenticationFailed; inspect authentication-domain-code")
         for error in errors.allElementsBoundByIndex { XCTAssertEqual(error.identifier, rejectionID) }
         if rejection.exists {
             XCTAssertTrue(unlock.isEnabled); XCTAssertTrue(unlock.isHittable)
             XCTAssertFalse(app.buttons["quick-体重"].isHittable)
         }
-        // Leaving the app invalidates any pending request; returning must offer a retry.
+        // Home dismisses the system request. UIKit may return userCancel or systemCancel
+        // before didEnterBackground invalidates the generation; both must keep records locked.
         XCUIDevice.shared.press(.home); app.activate()
         XCTAssertTrue(unlock.waitForExistence(timeout: 10))
         let retry = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true AND hittable == true"), object: unlock)
         XCTAssertEqual(XCTWaiter.wait(for: [retry], timeout: 10), .completed)
-        for error in errors.allElementsBoundByIndex { XCTAssertEqual(error.identifier, rejectionID) }
         XCTAssertFalse(app.buttons["quick-体重"].isHittable)
         shot(app, "authentication-retry")
+        let allowedAfterCancellation = [LAError.Code.authenticationFailed, .userCancel, .systemCancel].map {
+            "authentication-error-\(LAError.errorDomain)-\($0.rawValue)"
+        }
+        for error in errors.allElementsBoundByIndex {
+            XCTAssertTrue(allowedAfterCancellation.contains(error.identifier), "Unexpected error after deliberate cancellation: \(error.identifier)")
+        }
     }
     @MainActor func testAppFairSettingsReturnsToDiary() {
         let app = launch(demo: true)
