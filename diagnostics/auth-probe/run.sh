@@ -11,7 +11,9 @@ import json, sys
 data = json.load(open(sys.argv[1]))
 name = 'iPhone 18 Pro Max' if sys.argv[2] == 'iphone' else 'iPad Pro 13-inch (M5)'
 types = [d['identifier'] for d in data['devicetypes'] if d['name'] == name]
-runtimes = [r['identifier'] for r in data['runtimes'] if r['name'].startswith('iOS') and r['version'] == '27.2' and r['isAvailable']]
+# Xcode also contains a device-specific iPhone19-4 runtime with the same version.
+# Match the general runtime used by the original Day jobs, not just its version label.
+runtimes = [r['identifier'] for r in data['runtimes'] if r['identifier'] == 'com.apple.CoreSimulator.SimRuntime.iOS-27-2' and r['isAvailable']]
 assert len(types) == len(runtimes) == 1, (types, runtimes)
 print(types[0], runtimes[0])
 PY
