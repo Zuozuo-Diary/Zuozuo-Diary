@@ -55,7 +55,7 @@ unwrap_used = "warn"
 [workspace]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.1.3"
 
 [package.metadata.day.ios]
 swift-packages = [{ path = "native-ui", products = ["ZuozuoViews"] }]
