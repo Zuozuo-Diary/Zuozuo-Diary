@@ -45,11 +45,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p authentication
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          grep -n -E 'kLAErrorNotInteractive|LAErrorNotInteractive|kLAErrorInternal' \
+            "$sdk"/System/Library/Frameworks/LocalAuthentication.framework/Headers/*.h \
+            > authentication/sdk-error-definitions.txt
+          xcodebuild -version > authentication/xcode-version.txt
           find exported -type d -name system.logarchive -print0 | while IFS= read -r -d '' archive; do
+            device="${archive#exported/}"
+            device="${device%%/*}"
             /usr/bin/log show --archive "$archive" --style compact --info --debug \
-              --predicate 'process == "CoreAuthUI" OR process == "coreauthd" OR (process == "ZuozuoDiary" AND subsystem BEGINSWITH "com.apple.LocalAuthentication")' \
-              > "${archive}-authentication.txt" 2> "${archive}-authentication.stderr"
+              --predicate 'process CONTAINS[c] "auth" OR (process == "ZuozuoDiary" AND subsystem BEGINSWITH "com.apple.LocalAuthentication") OR ((process == "SpringBoard" OR process == "runningboardd") AND (eventMessage CONTAINS[c] "CoreAuth" OR eventMessage CONTAINS[c] "com.apple.CoreAuthentication"))' \
+              > "authentication/$device.txt" 2> "authentication/$device.stderr"
           done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: authentication-service-logs-${{ inputs.run-id }}
+          path: authentication
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: native-test-evidence-${{ inputs.run-id }}
