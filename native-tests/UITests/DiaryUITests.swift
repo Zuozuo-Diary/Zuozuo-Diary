@@ -1,0 +1,83 @@
+import XCTest
+
+final class DiaryUITests: XCTestCase {
+    @MainActor func launch(demo: Bool) -> XCUIApplication {
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--reset-ui-data"] + (demo ? ["--demo-data"] : [])
+        app.launch(); return app
+    }
+    @MainActor func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+    }
+    @MainActor func testFourPagesAndReportPreview() throws {
+        let app = launch(demo: true)
+        XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15)); shot(app, "today")
+        app.tabBars.buttons["记录"].tap(); XCTAssertTrue(app.textFields["record-search"].waitForExistence(timeout: 5)); shot(app, "records")
+        app.tabBars.buttons["报告"].tap(); XCTAssertTrue(app.staticTexts["体重变化"].waitForExistence(timeout: 5)); shot(app, "reports")
+        let preview = app.buttons["preview-report"]
+        for _ in 0..<8 where !preview.isHittable { app.swipeUp() }
+        XCTAssertTrue(preview.isHittable); shot(app, "insights"); preview.tap()
+        XCTAssertTrue(app.buttons["download-report"].waitForExistence(timeout: 15)); shot(app, "pdf-preview")
+        app.buttons["关闭"].tap(); app.tabBars.buttons["宠物"].tap()
+        XCTAssertTrue(app.buttons["add-pet"].waitForExistence(timeout: 5)); shot(app, "pets")
+    }
+    @MainActor func testCreatePetAndWeightPersistsAcrossRelaunch() {
+        let app = launch(demo: false); app.tabBars.buttons["宠物"].tap(); app.buttons["add-pet"].tap()
+        let name = app.textFields["pet-name"]; XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Test Cat"); app.buttons["save-pet"].tap()
+        app.tabBars.buttons["今天"].tap(); let quick = app.buttons["quick-体重"]; XCTAssertTrue(quick.waitForExistence(timeout: 5)); quick.tap()
+        let weight = app.textFields["weight-value"]; XCTAssertTrue(weight.waitForExistence(timeout: 5)); weight.tap(); weight.typeText("3.2"); app.buttons["save-entry"].tap()
+        XCTAssertTrue(app.staticTexts["体重 · 3.2 kg"].waitForExistence(timeout: 5))
+        app.terminate(); app.launchArguments = ["--ui-testing"]; app.launch()
+        XCTAssertTrue(app.staticTexts["体重 · 3.2 kg"].waitForExistence(timeout: 10))
+    }
+    @MainActor func testLockCoversPresentedEditorAfterBackground() {
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--reset-ui-data", "--demo-data", "--lock-on-background"]; app.launch()
+        let quick = app.buttons["quick-体重"]; XCTAssertTrue(quick.waitForExistence(timeout: 15)); quick.tap()
+        XCTAssertTrue(app.textFields["weight-value"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home); app.activate()
+        XCTAssertTrue(app.staticTexts["privacy-lock-cover"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.textFields["weight-value"].isHittable)
+        shot(app, "locked-editor")
+    }
+    @MainActor func testRemovingFocusedFoodDoesNotChangeOtherRows() {
+        let app = launch(demo: true); XCTAssertTrue(app.buttons["quick-饮食"].waitForExistence(timeout: 15)); app.buttons["quick-饮食"].tap()
+        for i in 0..<3 {
+            if i > 0 {
+                if app.buttons["收起键盘"].exists { app.buttons["收起键盘"].tap() }
+                let add = app.buttons["add-food"]
+                guard reveal(app, element: add) else { return }; add.tap()
+            }
+            let name = app.textFields["food-name-\(i)"]
+            guard reveal(app, element: name, towardsEnd: false) else { return }
+            name.tap(); name.typeText(["Alpha", "Beta", "Gamma"][i])
+            let amount = app.textFields["food-amount-\(i)"]
+            guard reveal(app, element: amount) else { return }; amount.tap(); amount.typeText(String(i + 1))
+        }
+        let third = app.textFields["food-name-2"]
+        guard reveal(app, element: third, towardsEnd: false) else { return }; third.tap()
+        let firstRemove = app.buttons["remove-food-0"]
+        guard reveal(app, element: firstRemove, towardsEnd: false) else { return }; firstRemove.tap()
+        let lastName = app.textFields["food-name-1"]
+        guard reveal(app, element: lastName) else { return }
+        lastName.tap(); lastName.typeText("Tail")
+        app.buttons["save-entry"].tap()
+        XCTAssertTrue(app.staticTexts["饮食 · Beta 2克、GammaTail 3克"].waitForExistence(timeout: 10))
+    }
+    @MainActor func reveal(_ app: XCUIApplication, element: XCUIElement, towardsEnd: Bool = true) -> Bool {
+        // Form virtualizes off-screen fields. Use row identifiers and short drags inside the unobscured area.
+        let form = app.collectionViews.firstMatch
+        for _ in 0..<16 {
+            if element.exists && element.isHittable { return true }
+            let bars = app.navigationBars
+            let top = (bars.count > 0 ? bars.element(boundBy: bars.count - 1).frame.maxY : form.frame.minY) + 18
+            let bottom = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.minY - 50 : form.frame.maxY - 40
+            var down = towardsEnd
+            if element.exists { down = element.frame.midY > (top + bottom) / 2 }
+            let high = top + (bottom - top) * 0.25, low = top + (bottom - top) * 0.75
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: form.frame.midX, dy: down ? low : high))
+            let end = origin.withOffset(CGVector(dx: form.frame.midX, dy: down ? high : low))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        shot(app, "food-scroll-failure"); XCTFail("Unable to reveal \(element.identifier) in the food editor"); return false
+    }
+}

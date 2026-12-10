@@ -1,0 +1,8 @@
+[app]
+id = "org.appfair.app.ZuozuoDiary"
+
+[signing.ios]
+team = "${DAY_APPLE_TEAM}"
+key-id = "${DAY_ASC_KEY_ID}"
+issuer = "${DAY_ASC_ISSUER}"
+key-path = "${DAY_ASC_KEY}"

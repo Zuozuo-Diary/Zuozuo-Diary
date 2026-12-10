@@ -1,0 +1,12 @@
+name: native-diary
+on_failure: stop
+flow:
+  - wait_for: { id: diary_root }
+  - run_tests: { filter: [capture-today], shots: never }
+  - screenshot: today
+  - run_tests: { filter: [capture-records], shots: never }
+  - screenshot: records
+  - run_tests: { filter: [capture-reports], shots: never }
+  - screenshot: reports
+  - run_tests: { filter: [capture-pets], shots: never }
+  - screenshot: pets

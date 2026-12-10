@@ -1,0 +1,11 @@
+name: project-information
+on_failure: stop
+flow:
+  - wait_for: { id: project_title }
+  - assert_text: { id: project_title, key: app_title }
+  - assert_text: { id: web_scope, key: web_scope }
+  - assert_visible: { id: source_link }
+  - screenshot: project
+  - tap: { id: appfair_settings }
+  - wait_idle: {}
+  - screenshot: appfair

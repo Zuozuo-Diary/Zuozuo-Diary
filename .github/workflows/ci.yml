@@ -1,0 +1,53 @@
+name: Day build and release
+on:
+  push:
+    branches: ["**"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  pull_request:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      day-main:
+        description: Test Day main instead of the committed published dependency set
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: day-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+jobs:
+  appfair-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: appfair/appfair-apps/.github/actions/appfair-lint@main
+  native-core:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test --package-path native-core
+  app:
+    uses: daybrite/actions/.github/workflows/dayapp.yml@v1
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    with:
+      targets: all
+      day-deps: ${{ inputs.day-main && 'main' || 'auto' }}
+      scripts: auto
+      target-scripts: |
+        ios-uikit: dayscript/ios.yaml
+        web-dom: dayscript/web.yaml
+      script-setup: |
+        if [ "$DAY_SCRIPT_TARGET" = "ios-uikit" ]; then
+          export SIMCTL_CHILD_ZUOZUO_CAPTURE_DEMO=1
+        fi
+      locales: all
+      themes: light dark
+      preflight-checks: fmt, clippy, test
+      release-assets: true
+      release-mode: pre-release
+      deploy-web: true

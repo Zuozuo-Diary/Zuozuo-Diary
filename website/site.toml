@@ -1,0 +1,3 @@
+host = "https://zuozuo-diary.github.io/Zuozuo-Diary"
+locales = ["en", "zh-CN"]
+accent-color = "#286352"
