@@ -59,9 +59,23 @@ final class DiaryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["privacy-lock-cover"].waitForExistence(timeout: 15))
         app.terminate(); app.launchArguments = ["--ui-testing"]; app.launch()
         XCTAssertTrue(app.staticTexts["privacy-lock-cover"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["解锁"].waitForExistence(timeout: 10))
+        let unlock = app.buttons["解锁"]
+        XCTAssertTrue(unlock.waitForExistence(timeout: 10)); XCTAssertTrue(unlock.isHittable); XCTAssertTrue(unlock.isEnabled)
         XCTAssertFalse(app.buttons["quick-体重"].isHittable)
         shot(app, "cold-launch-lock")
+        unlock.tap()
+        // The real system passcode sheet temporarily deactivates the app scene.
+        // Leaving the app invalidates that request; returning must offer a retry.
+        let systemPrompt = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: unlock)
+        XCTAssertEqual(XCTWaiter.wait(for: [systemPrompt], timeout: 10), .completed)
+        let authentication = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        authentication.name = "system-authentication"; authentication.lifetime = .keepAlways; add(authentication)
+        XCUIDevice.shared.press(.home); app.activate()
+        XCTAssertTrue(unlock.waitForExistence(timeout: 10))
+        let retry = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true AND hittable == true"), object: unlock)
+        XCTAssertEqual(XCTWaiter.wait(for: [retry], timeout: 10), .completed)
+        XCTAssertFalse(app.buttons["quick-体重"].isHittable)
+        shot(app, "authentication-retry")
     }
     @MainActor func testAppFairSettingsReturnsToDiary() {
         let app = launch(demo: true)

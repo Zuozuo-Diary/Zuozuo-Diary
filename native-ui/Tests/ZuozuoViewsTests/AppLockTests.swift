@@ -1,9 +1,10 @@
 import XCTest
 import SwiftUI
+import LocalAuthentication
 @testable import ZuozuoViews
 
 final class AppLockTests: XCTestCase {
-    @MainActor func testSceneActivationOffersUnlockWithoutApplicationNotification() async throws {
+    @MainActor func testSceneActivationKeepsRecordsCoveredUntilExplicitUnlock() async throws {
         let suite = "lock-scene-" + UUID().uuidString; let preferences = UserDefaults(suiteName: suite)!
         defer { preferences.removePersistentDomain(forName: suite) }
         var attempts = 0
@@ -19,8 +20,11 @@ final class AppLockTests: XCTestCase {
         NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
         XCTAssertFalse(window.isUserInteractionEnabled); XCTAssertFalse(lock.unlocked)
         NotificationCenter.default.post(name: UIScene.didActivateNotification, object: scene)
-        for _ in 0..<50 where attempts == 0 { try await Task.sleep(nanoseconds: 50_000_000) }
-        XCTAssertEqual(attempts, 1)
+        await Task.yield()
+        XCTAssertEqual(attempts, 0, "Scene activation must not automatically start authentication")
+        let success = await lock.authenticate()
+        XCTAssertFalse(success); XCTAssertEqual(attempts, 1)
+        coordinator.render(probe: probe)
         XCTAssertFalse(window.isUserInteractionEnabled, "An unsuccessful unlock must keep records covered")
     }
     @MainActor func testBackgroundInvalidatesInFlightAuthentication() async {
@@ -36,20 +40,34 @@ final class AppLockTests: XCTestCase {
         let success = await task.value
         XCTAssertFalse(success); XCTAssertFalse(lock.unlocked)
     }
-    @MainActor func testSuccessfulUnlockHidesWindowAndRestoresInteraction() async throws {
+    @MainActor func testCancelledThenSuccessfulUnlockRestoresInteraction() async throws {
         let suite = "lock-window-" + UUID().uuidString; let preferences = UserDefaults(suiteName: suite)!
         defer { preferences.removePersistentDomain(forName: suite) }
         var completion: CheckedContinuation<Bool, Never>?
-        let lock = AppLock(preferences: preferences, evaluation: { await withCheckedContinuation { completion = $0 } }); lock.enabled = true; lock.unlocked = false
+        var attempts = 0
+        let lock = AppLock(preferences: preferences, evaluation: {
+            attempts += 1
+            if attempts == 1 { throw NSError(domain: LAError.errorDomain, code: LAError.Code.userCancel.rawValue) }
+            return await withCheckedContinuation { completion = $0 }
+        }); lock.enabled = true; lock.unlocked = false
         let view = PrivacyTestHost(lock: lock)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene); window.rootViewController = UIHostingController(rootView: view); window.isHidden = false
         defer { window.isHidden = true; window.rootViewController = nil }
+        for _ in 0..<50 where window.isUserInteractionEnabled { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertFalse(window.isUserInteractionEnabled)
+        let cancelled = await lock.authenticate()
+        XCTAssertFalse(cancelled); XCTAssertFalse(lock.unlocked); XCTAssertFalse(lock.authenticating)
+        XCTAssertFalse(window.isUserInteractionEnabled)
+        let task = Task { await lock.authenticate() }
         for _ in 0..<50 where completion == nil { try await Task.sleep(nanoseconds: 50_000_000) }
-        XCTAssertNotNil(completion); XCTAssertFalse(window.isUserInteractionEnabled)
-        completion?.resume(returning: true)
+        let resume = try XCTUnwrap(completion)
+        XCTAssertFalse(window.isUserInteractionEnabled)
+        resume.resume(returning: true)
+        let success = await task.value; XCTAssertTrue(success)
         for _ in 0..<50 where !window.isUserInteractionEnabled { try await Task.sleep(nanoseconds: 50_000_000) }
         XCTAssertTrue(lock.unlocked); XCTAssertTrue(window.isUserInteractionEnabled)
+        XCTAssertEqual(attempts, 2)
         let visibleShield = scene.windows.filter { $0.windowLevel > .alert && !$0.isHidden }
         XCTAssertTrue(visibleShield.isEmpty)
     }

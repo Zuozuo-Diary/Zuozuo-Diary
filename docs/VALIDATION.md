@@ -33,6 +33,11 @@ XCTest uses `--ui-testing` with an isolated test repository and preference suite
 `--reset-ui-data` resets that test data; a relaunch without it verifies persistence.
 `--demo-data` alone never populates the normal diary. These rules have regression tests.
 
+The privacy cover offers an explicit Unlock action. Scene activation alone does not start another
+system authentication request. The UI regression covers cold launch, the real system passcode
+sheet, background cancellation and returning to an enabled Unlock action. Integration tests cover
+user cancellation followed by a successful retry, and rejection of stale backgrounded requests.
+
 ## Manual inspection before submission
 
 Review actual iPhone/iPad captures, the published project and privacy pages, and the release assets.

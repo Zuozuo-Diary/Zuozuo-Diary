@@ -52,8 +52,8 @@ struct WindowPrivacyShield: UIViewRepresentable {
                     }
                 })
             }
-            // Day uses scene lifecycle callbacks. An application-state snapshot can remain
-            // inactive after this scene is active, hiding the unlock action on cold launch.
+            // Keep the privacy cover visible while the owning scene is inactive,
+            // including when the system authentication interface is on screen.
             let inactive = scene.activationState != .foregroundActive || suspended
             let covered = lock.enabled && (inactive || !lock.unlocked)
             if shield == nil && covered {
@@ -94,7 +94,6 @@ private struct LockCover: View {
                 }
             }.padding(28)
         }
-        .task(id: inactive) { if !inactive && !lock.unlocked { _ = await lock.authenticate() } }
         .tint(Theme.green)
     }
 }
